@@ -1,6 +1,7 @@
 package com.reza.product.controller;
-
 import org.springframework.web.bind.annotation.RestController;
+import com.reza.product.entity.Product;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -15,8 +16,13 @@ public class ProductController {
     }
 
     @GetMapping("/{id}")
-    public String getProductById(@PathVariable("id") int id) {
-        return "Product " + id;
+    public ResponseEntity<Product> getProductById(@PathVariable("id") int id) {
+        if (id==1) {
+            return ResponseEntity.ok(
+                new Product(1, "Mouse", 10000, "Mouse gaming")
+            );
+        }
+        return null;
 
     }
 }
