@@ -4,10 +4,12 @@ import com.reza.product.config.RabbitMQConfig;
 import com.reza.product.dto.ProdukSyncMessage;
 import com.reza.product.query.entity.ProdukRead;
 import com.reza.product.query.repository.ProdukReadRepository;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @Component
 public class ProdukSyncListener {
 
@@ -33,11 +35,11 @@ public class ProdukSyncListener {
                     message.getDeskripsi()
             );
             readRepository.save(read);
-            System.out.println(">>> [PRODUK CQRS SYNC] Sinkronisasi BERHASIL: ID " + message.getId() + " disimpan ke Read DB.");
+            log.info("Product sync event applied: action=SAVE id={}", message.getId());
         } else if (message.getAction() == ProdukSyncMessage.Action.DELETE) {
             if (message.getId() != null && readRepository.existsById(message.getId())) {
                 readRepository.deleteById(message.getId());
-                System.out.println(">>> [PRODUK CQRS SYNC] Sinkronisasi BERHASIL: ID " + message.getId() + " dihapus dari Read DB.");
+                log.info("Product sync event applied: action=DELETE id={}", message.getId());
             }
         }
     }

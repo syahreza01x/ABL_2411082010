@@ -5,10 +5,12 @@ import com.reza.product.command.repository.ProdukWriteRepository;
 import com.reza.product.config.RabbitMQConfig;
 import com.reza.product.dto.ProdukSyncMessage;
 import java.util.Optional;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @Service
 public class ProdukCommandService {
 
@@ -29,7 +31,7 @@ public class ProdukCommandService {
 
     @Transactional("writeTransactionManager")
     public Optional<ProdukWrite> updateProduk(int id, ProdukWrite updated) {
-        return repository.findById(id).map(existing -> {
+        Optional<ProdukWrite> result = repository.findById(id).map(existing -> {
             existing.setNama(updated.getNama());
             existing.setJenis(updated.getJenis());
             existing.setHarga(updated.getHarga());
@@ -38,11 +40,16 @@ public class ProdukCommandService {
             sendSyncMessage(ProdukSyncMessage.Action.SAVE, saved);
             return saved;
         });
+        if (result.isEmpty()) {
+            log.info("Product update skipped: id={} not found", id);
+        }
+        return result;
     }
 
     @Transactional("writeTransactionManager")
     public boolean deleteProduk(int id) {
         if (!repository.existsById(id)) {
+            log.info("Product delete skipped: id={} not found", id);
             return false;
         }
         repository.deleteById(id);
@@ -50,7 +57,7 @@ public class ProdukCommandService {
         msg.setAction(ProdukSyncMessage.Action.DELETE);
         msg.setId(id);
         rabbitTemplate.convertAndSend(RabbitMQConfig.SYNC_QUEUE, msg);
-        System.out.println(">>> [PRODUK CQRS] Event sync DELETE dikirim ke queue untuk ID " + id);
+        log.info("Product sync event published: action=DELETE id={}", id);
         return true;
     }
 
@@ -65,9 +72,10 @@ public class ProdukCommandService {
                     produk.getDeskripsi()
             );
             rabbitTemplate.convertAndSend(RabbitMQConfig.SYNC_QUEUE, msg);
-            System.out.println(">>> [PRODUK CQRS] Event sync " + action + " dikirim ke queue untuk ID " + produk.getId());
+            log.info("Product sync event published: action={} id={}", action, produk.getId());
         } catch (Exception e) {
-            System.out.println(">>> [PRODUK CQRS] GAGAL kirim event sync: " + e.getMessage());
+            log.error("Product sync event publish failed: action={} id={} errorType={}",
+                    action, produk.getId(), e.getClass().getSimpleName());
         }
     }
 }

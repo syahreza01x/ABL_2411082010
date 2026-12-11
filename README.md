@@ -92,6 +92,24 @@ Buka command prompt terpisah untuk tiap service dari folder `_run/` dengan uruta
 8. `_run\producer.bat` (opsional demo RabbitMQ)
 9. `_run\consumer.bat` (opsional demo RabbitMQ)
 
+### Logging Produk dengan Elastic Stack (lokal)
+
+Service produk mengirim log ECS JSON langsung ke RabbitMQ (queue `produk-logs`). Logstash membaca queue itu dan menyimpan log ke Elasticsearch di `product-logs-*`. Tidak ada Filebeat atau file log perantara. Log konsol tetap aktif. Queue logging terpisah dari `produk-sync-queue` yang dipakai CQRS. Log operasi mencakup API lama (`/api/product`) dan CQRS (`/api/produk`).
+
+Stack ini khusus pengembangan lokal. Elasticsearch berjalan tanpa autentikasi; port Elasticsearch dan Kibana hanya dibuka ke loopback. Jangan gunakan konfigurasi ini untuk produksi. Jika Docker Desktop hanya punya sekitar 4 GB RAM, naikkan alokasinya sebelum menjalankan Elastic Stack bersama semua microservices, Prometheus, dan Grafana.
+
+1. Pastikan RabbitMQ tersedia di port `5672`. Untuk mode Docker, jalankan `docker compose up -d rabbitmq`; launcher Maven `_run\run_all.bat --logging` menyalakannya otomatis. Dari root repo, jalankan `docker compose -f docker-compose.logging.yml up -d --remove-orphans` (launcher Maven semua service juga menjalankan langkah ini). Logstash mengakses broker lewat `host.docker.internal:5672` di Docker Desktop. Jika alamat atau kredensial lokal berbeda, set `LOG_RABBITMQ_HOST`, `LOG_RABBITMQ_PORT`, `LOG_RABBITMQ_USER`, `LOG_RABBITMQ_PASSWORD`, dan `LOG_RABBITMQ_VHOST` sesuai koneksi produk.
+2. Jika service produk berjalan di Docker, build ulang JAR dan image agar konfigurasi log baru dipakai:
+   ```cmd
+   pushd product
+   mvnw.cmd -DskipTests package
+   popd
+   docker compose up -d --build produk
+   ```
+   Untuk mode Maven, jalankan atau mulai ulang produk lewat `_run\produk.bat --logging` jika belum memakai launcher semua service. Profile `rabbit-logging` aktif secara default untuk produk di Docker Compose.
+3. Jalankan `curl.exe -fsS http://localhost:8081/api/produk` untuk menghasilkan log. Buka Kibana di http://localhost:5601, buat **Data View** `product-logs-*` dengan `@timestamp` sebagai kolom waktu, lalu buka **Discover**. Filter contoh: `service.name: "produk" and message: "CQRS products listed"`. Index baru muncul setelah log pertama berhasil masuk.
+4. Hentikan stack logging dengan `docker compose -f docker-compose.logging.yml down`. Perintah ini tidak menghentikan RabbitMQ. Pesan yang sudah masuk ke queue tetap menunggu selama broker dan datanya dipertahankan; indeks Elasticsearch dan antrean internal Logstash tetap tersimpan di volume Docker.
+
 ### Demo Otomatis
 Setelah semua service aktif:
 ```cmd

@@ -1,9 +1,25 @@
 @echo off
+setlocal
 title RUN ALL MICROSERVICES
 echo =======================================================================
 echo   MENJALANKAN SEMUA MICROSERVICES DALAM JENDELA TERPISAH
 echo   Urutan: EUREKA -^> BACKEND SERVICES -^> API GATEWAY
 echo =======================================================================
+
+echo [0/8] Memastikan Docker RabbitMQ berjalan...
+docker start rabbitmq >nul 2>&1
+if errorlevel 1 (
+    echo Container 'rabbitmq' belum ada, membuat baru...
+    docker run -d --name rabbitmq -p 5672:5672 -p 15672:15672 rabbitmq:3-management
+)
+timeout /t 3 /nobreak >nul
+
+if /i "%~1"=="--logging" (
+    echo Menjalankan stack logging produk...
+    docker compose -f "%~dp0..\docker-compose.logging.yml" up -d --remove-orphans
+    if errorlevel 1 exit /b 1
+    echo Kibana: http://localhost:5601
+)
 
 echo [1/8] Menjalankan Eureka Server (:8761)...
 start "EUREKA (:8761)" cmd /k "cd /d %~dp0..\eureka && call mvnw.cmd spring-boot:run"
@@ -12,7 +28,7 @@ echo Menunggu Eureka Server bootstrap (15 detik)...
 timeout /t 15 /nobreak >nul
 
 echo [2/8] Menjalankan Produk Service (:8081)...
-start "PRODUK (:8081)" cmd /k "cd /d %~dp0..\product && call mvnw.cmd spring-boot:run"
+start "PRODUK (:8081)" cmd /k call "%~dp0produk.bat" %~1
 
 echo [3/8] Menjalankan Pelanggan Service (:8082)...
 start "PELANGGAN (:8082)" cmd /k "cd /d %~dp0..\pelanggan && call mvnw.cmd spring-boot:run"

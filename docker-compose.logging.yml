@@ -1,0 +1,52 @@
+name: abl-logging
+
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.19.15
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+    ports:
+      - "127.0.0.1:9200:9200"
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s' >/dev/null"]
+      interval: 10s
+      timeout: 8s
+      retries: 15
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.19.15
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+    ports:
+      - "127.0.0.1:5601:5601"
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.19.15
+    environment:
+      LS_JAVA_OPTS: -Xms384m -Xmx384m
+      PIPELINE_WORKERS: "1"
+      XPACK_MONITORING_ENABLED: "false"
+      QUEUE_TYPE: persisted
+      QUEUE_MAX_BYTES: 256mb
+      LOG_RABBITMQ_HOST: ${LOG_RABBITMQ_HOST:-host.docker.internal}
+      LOG_RABBITMQ_PORT: ${LOG_RABBITMQ_PORT:-5672}
+      LOG_RABBITMQ_USER: ${LOG_RABBITMQ_USER:-guest}
+      LOG_RABBITMQ_PASSWORD: ${LOG_RABBITMQ_PASSWORD:-guest}
+      LOG_RABBITMQ_VHOST: ${LOG_RABBITMQ_VHOST:-/}
+    volumes:
+      - ./logging/logstash/product.conf:/usr/share/logstash/pipeline/logstash.conf:ro
+      - logstash-data:/usr/share/logstash/data
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+
+volumes:
+  elasticsearch-data:
+  logstash-data:

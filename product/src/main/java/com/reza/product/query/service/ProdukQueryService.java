@@ -4,9 +4,11 @@ import com.reza.product.query.entity.ProdukRead;
 import com.reza.product.query.repository.ProdukReadRepository;
 import java.util.List;
 import java.util.Optional;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @Service
 public class ProdukQueryService {
 
@@ -18,11 +20,15 @@ public class ProdukQueryService {
 
     @Transactional(value = "readTransactionManager", readOnly = true)
     public List<ProdukRead> getAllProduk() {
-        return repository.findAll();
+        List<ProdukRead> products = repository.findAll();
+        log.info("CQRS products listed: count={}", products.size());
+        return products;
     }
 
     @Transactional(value = "readTransactionManager", readOnly = true)
     public Optional<ProdukRead> getProdukById(int id) {
-        return repository.findById(id);
+        Optional<ProdukRead> product = repository.findById(id);
+        log.info("CQRS product lookup: id={} found={}", id, product.isPresent());
+        return product;
     }
 }

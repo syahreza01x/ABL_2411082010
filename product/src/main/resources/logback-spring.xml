@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+
+    <springProfile name="rabbit-logging">
+        <springProperty name="rabbitHost" source="spring.rabbitmq.host" defaultValue="localhost"/>
+        <springProperty name="rabbitPort" source="spring.rabbitmq.port" defaultValue="5672"/>
+        <springProperty name="rabbitUser" source="spring.rabbitmq.username" defaultValue="guest"/>
+        <springProperty name="rabbitPassword" source="spring.rabbitmq.password" defaultValue="guest"/>
+        <springProperty name="rabbitVhost" source="spring.rabbitmq.virtual-host" defaultValue="/"/>
+
+        <appender name="RABBITMQ" class="org.springframework.amqp.rabbit.logback.AmqpAppender">
+            <host>${rabbitHost}</host>
+            <port>${rabbitPort}</port>
+            <username>${rabbitUser}</username>
+            <password>${rabbitPassword}</password>
+            <virtualHost>${rabbitVhost}</virtualHost>
+            <exchangeName>produk-logs-exchange</exchangeName>
+            <exchangeType>direct</exchangeType>
+            <routingKeyPattern>produk.logs</routingKeyPattern>
+            <declareExchange>true</declareExchange>
+            <durable>true</durable>
+            <deliveryMode>PERSISTENT</deliveryMode>
+            <contentType>application/json</contentType>
+            <contentEncoding>UTF-8</contentEncoding>
+            <addMdcAsHeaders>false</addMdcAsHeaders>
+            <encoder class="org.springframework.boot.logging.logback.StructuredLogEncoder">
+                <format>ecs</format>
+                <charset>UTF-8</charset>
+            </encoder>
+        </appender>
+
+        <logger name="com.reza.product.service.ProductService" level="INFO">
+            <appender-ref ref="RABBITMQ"/>
+        </logger>
+        <logger name="com.reza.product.command.service.ProdukCommandService" level="INFO">
+            <appender-ref ref="RABBITMQ"/>
+        </logger>
+        <logger name="com.reza.product.query.service.ProdukQueryService" level="INFO">
+            <appender-ref ref="RABBITMQ"/>
+        </logger>
+        <logger name="com.reza.product.query.listener.ProdukSyncListener" level="INFO">
+            <appender-ref ref="RABBITMQ"/>
+        </logger>
+    </springProfile>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>

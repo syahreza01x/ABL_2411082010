@@ -68,7 +68,8 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "${datasource}" },
-          "expr": "up{job=~\"$job\"}",
+          "expr": "max by (job) (up{job=~\"$job\"})",
+          "instant": true,
           "legendFormat": "{{job}}",
           "refId": "A"
         }
@@ -106,6 +107,7 @@
         {
           "datasource": { "type": "prometheus", "uid": "${datasource}" },
           "expr": "count(up{job=~\"$job\"} == 1)",
+          "instant": true,
           "legendFormat": "UP",
           "refId": "A"
         }
@@ -135,7 +137,8 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "${datasource}" },
-          "expr": "process_uptime_seconds{job=~\"$job\"}",
+          "expr": "max by (job) (process_uptime_seconds{job=~\"$job\"})",
+          "instant": true,
           "legendFormat": "{{job}}",
           "refId": "A"
         }
