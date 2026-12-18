@@ -1,0 +1,17 @@
+services:
+  jenkins:
+    build:
+      context: .jenkins
+    ports:
+      - "127.0.0.1:8090:8080"
+    cpus: 0.75
+    mem_limit: 1g
+    memswap_limit: 1g
+    environment:
+      JAVA_OPTS: -Xms128m -Xmx384m -Djenkins.install.runSetupWizard=false
+      MAVEN_OPTS: -Xmx256m
+    volumes:
+      - jenkins-home:/var/jenkins_home
+
+volumes:
+  jenkins-home:

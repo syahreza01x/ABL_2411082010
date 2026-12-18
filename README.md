@@ -10,6 +10,14 @@ Project praktikum Arsitektur Microservices: sistem **Produk / Pelanggan / Order*
 
 ---
 
+## Jenkins CI lokal (Docker)
+
+Dengan Docker Desktop aktif, jalankan `docker compose -f docker-compose.jenkins.yml up -d --build`. Buka <http://127.0.0.1:8090> dan masuk sebagai `admin`. Untuk instalasi baru, baca password awal di terminal lokal dengan `docker compose -f docker-compose.jenkins.yml exec -T jenkins cat /var/jenkins_home/secrets/initialAdminPassword`. Jangan bagikan password ini.
+
+Repo GitHub publik, jadi checkout tidak memerlukan token. Jalankan **Build Now** pada job **ABL-Eureka-CI**. Job checkout branch `main`, menjalankan test Maven, dan menyimpan JAR Eureka. Setelah build pertama, Poll SCM memeriksa perubahan setiap lima menit; tidak perlu webhook atau akses Jenkins dari internet.
+
+Jenkins dibatasi 0,75 CPU, 1 GB RAM, dan satu executor. RabbitMQ, microservices, monitoring, dan logging tidak dibutuhkan untuk build ini. Hentikan hanya Jenkins dengan `docker compose -f docker-compose.jenkins.yml stop`; data tersimpan di volume.
+
 ## 1. Arsitektur Microservices
 
 ```
